@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>Skybound Parkour</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial,sans-serif;color:#fff}#hud{position:fixed;inset:14px 16px auto;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;text-shadow:0 2px 5px #123}#brand{font-weight:900;font-size:20px;letter-spacing:1px}#stats{text-align:right;font-weight:bold;line-height:1.7}#menu,#win{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(#061a35aa,#061a35dd);z-index:5} .panel{width:min(440px,92vw);padding:28px;border:1px solid #ffffff55;border-radius:18px;background:#102b49ee;text-align:center;box-shadow:0 18px 60px #0018}h1{margin:0 0 8px;font-size:34px}p{color:#c9d9e8;line-height:1.5}.levels{display:grid;gap:10px;margin:22px 0}.levels button,.action{border:0;border-radius:10px;padding:13px;font-weight:800;font-size:16px;cursor:pointer;background:#39a8e8;color:#06213a}.levels button:nth-child(2){background:#f2c14e}.levels button:nth-child(3){background:#ef785f}.levels button:hover,.action:hover{filter:brightness(1.12);transform:translateY(-1px)}#win{display:none}.small{font-size:13px;color:#b6cadc}#hint{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#102b49bb;padding:9px 14px;border-radius:9px;font-size:13px;pointer-events:none;white-space:nowrap}canvas{display:block;touch-action:none}#mobileControls{display:none;position:fixed;inset:0;z-index:3;pointer-events:none;touch-action:none;user-select:none;-webkit-user-select:none}#dpad{position:absolute;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:150px;height:150px;pointer-events:auto;touch-action:none}#dpad button{position:absolute;width:48px;height:48px;border:2px solid #ffffffcc;border-radius:10px;background:#102b49cc;color:white;font-size:22px;font-weight:900;box-shadow:0 3px 10px #0018;touch-action:none;user-select:none;-webkit-user-select:none}#dpad button:active{background:#168bdacc}#dpadUp{left:51px;top:0}#dpadDown{left:51px;bottom:0}#dpadLeft{left:0;top:51px}#dpadRight{right:0;top:51px}#jumpTouch{position:absolute;right:max(26px,env(safe-area-inset-right));bottom:max(36px,env(safe-area-inset-bottom));width:88px;height:88px;border:2px solid #ffffffcc;border-radius:50%;background:#168bdacc;color:#fff;font-weight:900;font-size:15px;pointer-events:auto;touch-action:none;box-shadow:0 4px 16px #0018}#mobileTip{position:absolute;right:14px;top:85px;background:#102b49aa;padding:7px 10px;border-radius:8px;font-size:11px;color:#fff}body.mobile-playing #hint{display:none}body.mobile-playing #mobileControls{display:block}@media(max-width:600px){#hud{inset:10px 10px auto}#brand{font-size:14px}#stats{font-size:12px}#returnMenuBtn{top:54px!important;left:10px!important;padding:8px 10px!important}.panel{padding:20px}h1{font-size:27px}.levels{gap:8px}.levels button{padding:11px;font-size:14px}#hint{font-size:11px;max-width:94vw;white-space:normal;text-align:center}}
+</style></head><body>
+<button id="returnMenuBtn" onclick="returnToMenu()" style="position:fixed;left:16px;top:58px;z-index:4;pointer-events:auto;border:0;border-radius:9px;padding:10px 14px;font-weight:800;background:#102b49;color:#fff;cursor:pointer;display:none">← MAIN MENU</button><div id="hud"><div id="brand">SKYBOUND PARKOUR</div><div id="stats"><div id="level">LEVEL 1 · EASY</div><div id="progress">CHECKPOINT 0 / 1</div></div></div>
+<div id="menu"><div class="panel"><h1>Skybound Parkour</h1><p>Beat rotating sweepers, dodge moving blocks, cross narrow platforms and reach the glowing finish pad. Try the long zigzag bonus course!</p><div class="levels"><button onclick="startLevel(0)">LEVEL 1 · EASY</button><button onclick="startLevel(1)">LEVEL 2 · MEDIUM</button><button onclick="startLevel(2)">LEVEL 3 · HARD</button><button onclick="startLevel(3)" style="background:#55b9e8">BONUS · LONG ZIGZAG</button><button onclick="showCredits()" style="background:#9b8cff">CREDITS</button></div><p class="small">WASD move relative to camera · SPACE jump · Click game + move mouse to turn camera and find the next platform</p></div></div>
+<div id="credits" style="display:none;position:fixed;inset:0;place-items:center;background:linear-gradient(#061a35aa,#061a35dd);z-index:6"><div class="panel"><h1>Credits</h1><p>Created by</p><h2 style="letter-spacing:2px;color:#8bdcff">ARVANT</h2><p>Anant<br>Anurag<br>Ritvik<br>Vedant</p><button class="action" onclick="hideCredits()">BACK TO MENU</button></div></div><div id="win"><div class="panel"><h1 id="winTitle">Level complete!</h1><p id="winText">Nice run.</p><button class="action" id="nextBtn" onclick="nextLevel()">NEXT LEVEL</button><p class="small">Pressing restart will reset the current level.</p></div></div>
+<div id="hint">WASD move relative to camera · SPACE jump · Mouse turns camera · R restart · Follow the zigzag route!</div><div id="mobileControls" aria-label="Mobile game controls"><div id="dpad" aria-label="Movement controls"><button id="dpadUp" type="button" aria-label="Move forward">▲</button><button id="dpadLeft" type="button" aria-label="Move left">◀</button><button id="dpadRight" type="button" aria-label="Move right">▶</button><button id="dpadDown" type="button" aria-label="Move backward">▼</button></div><button id="jumpTouch" type="button">JUMP</button><div id="mobileTip">Drag right side to look around</div></div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+let scene,camera,renderer,player,clock,levelIndex=0,platforms=[],hazards=[],obstacles=[],barriers=[],checkpoints=[],goal,keys={},yaw=0,pitch=-.18,velY=0,onGround=false,spawn=new THREE.Vector3(0,1,0),activeCP=0,finished=false,mouseDown=false,touchMoveX=0,touchMoveY=0,touchJump=false,stickPointer=null,cameraPointer=null,cameraLastX=0,cameraLastY=0,hazardGraceUntil=0;
+const menu=document.getElementById('menu'),win=document.getElementById('win');
+const credits=document.getElementById('credits');
+function showCredits(){menu.style.display='none';credits.style.display='grid'}
+function hideCredits(){credits.style.display='none';menu.style.display='grid'}
+function returnToMenu(){document.exitPointerLock?.();finished=true;win.style.display='none';credits.style.display='none';menu.style.display='grid';document.getElementById('returnMenuBtn').style.display='none';}
+const configs=[
+ {name:'EASY',color:0x56c8a2,steps:[[0,0,0,5,1,5],[0,0,-7,4,1,4],[3,0,-13,4,1,4],[-1,0,-19,4,1,4],[2,0,-25,5,1,5]],gap:7},
+ {name:'MEDIUM',color:0xf2c14e,steps:[[0,0,0,5,1,5],[2,0,-6,4,1,4],[-1,0,-12,4,1,4],[2,0,-18,3.8,1,3.8],[-1,1,-24,4,1,4],[2,1,-30,4.5,1,4.5]],gap:6},
+ {name:'HARD',color:0xef785f,steps:[[0,0,0,5,1,5],[3,0,-6,2.5,1,2.5],[-2,1,-11,2.2,1,2.2],[3,2,-16,2,1,2],[-2,2,-21,2,1,2],[3,3,-26,1.8,1,1.8],[-2,3,-31,2,1,2],[1,4,-37,4,1,4]],gap:6},
+ {name:'LONG ZIGZAG',color:0x55b9e8,steps:Array.from({length:48},(_,j)=>{const lane=Math.floor(j/6),pos=j%6;const x=lane%2===0?-10+pos*4:10-pos*4;const y=Math.floor(j/12)*.8;const z=-lane*6;const w=j<30?3.1:j<40?2.65:j<45?2.25:1.85;return [x,y,z,w,1,w]}),gap:6}];
+function init(){scene=new THREE.Scene();scene.background=new THREE.Color(0x87ceeb);scene.fog=new THREE.Fog(0x87ceeb,35,90);camera=new THREE.PerspectiveCamera(72,innerWidth/innerHeight,.1,150);renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);scene.add(new THREE.HemisphereLight(0xffffff,0x567080,2));let sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(-8,18,8);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);clock=new THREE.Clock();
+ // A simple low-poly humanoid character instead of the placeholder capsule
+ player=new THREE.Group();
+ const skin=material(0xf0bd91), shirt=material(0x1769c2), pants=material(0x24334f), shoes=material(0x202631), hair=material(0x30251f), white=material(0xffffff), dark=material(0x17202b);
+ function part(parent,geo,mat,x,y,z){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m}
+ // torso and belt
+ part(player,new THREE.BoxGeometry(.56,.68,.32),shirt,0,.02,0);
+ part(player,new THREE.BoxGeometry(.57,.10,.34),pants,0,-.34,0);
+ // neck and head
+ part(player,new THREE.CylinderGeometry(.105,.105,.14,8),skin,0,.42,0);
+ part(player,new THREE.SphereGeometry(.255,12,10),skin,0,.68,0);
+ part(player,new THREE.SphereGeometry(.265,12,8,0,Math.PI*2,0,Math.PI*.48),hair,0,.75,0);
+ // face, looking toward the character's local -Z
+ part(player,new THREE.SphereGeometry(.035,8,8),white,-.085,.70,-.224);
+ part(player,new THREE.SphereGeometry(.035,8,8),white,.085,.70,-.224);
+ part(player,new THREE.SphereGeometry(.018,8,8),dark,-.085,.70,-.253);
+ part(player,new THREE.SphereGeometry(.018,8,8),dark,.085,.70,-.253);
+ // articulated arms and legs for a recognisable running pose
+ const limbs={};
+ limbs.leftArm=new THREE.Group();limbs.leftArm.position.set(-.36,.27,0);player.add(limbs.leftArm);
+ part(limbs.leftArm,new THREE.CapsuleGeometry(.095,.34,3,6),shirt,0,-.22,0);
+ limbs.rightArm=new THREE.Group();limbs.rightArm.position.set(.36,.27,0);player.add(limbs.rightArm);
+ part(limbs.rightArm,new THREE.CapsuleGeometry(.095,.34,3,6),shirt,0,-.22,0);
+ limbs.leftLeg=new THREE.Group();limbs.leftLeg.position.set(-.16,-.32,0);player.add(limbs.leftLeg);
+ part(limbs.leftLeg,new THREE.BoxGeometry(.19,.43,.21),pants,0,-.22,0);
+ part(limbs.leftLeg,new THREE.BoxGeometry(.22,.12,.34),shoes,0,-.46,-.055);
+ limbs.rightLeg=new THREE.Group();limbs.rightLeg.position.set(.16,-.32,0);player.add(limbs.rightLeg);
+ part(limbs.rightLeg,new THREE.BoxGeometry(.19,.43,.21),pants,0,-.22,0);
+ part(limbs.rightLeg,new THREE.BoxGeometry(.22,.12,.34),shoes,0,-.46,-.055);
+ player.userData.limbs=limbs;
+ scene.add(player);
+ addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+ addEventListener('keydown',e=>{keys[e.code]=true;if(['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();if(e.code==='KeyR')resetLevel()});addEventListener('keyup',e=>keys[e.code]=false);
+ renderer.domElement.addEventListener('click',()=>{if(!matchMedia('(pointer:coarse)').matches)renderer.domElement.requestPointerLock()});document.addEventListener('mousemove',e=>{if(document.pointerLockElement===renderer.domElement){yaw-=e.movementX*.0025;pitch=Math.max(-.85,Math.min(.35,pitch-e.movementY*.002))}});setupMobileControls();animate();}
+function setupMobileControls(){const jump=document.getElementById('jumpTouch'),controls=document.getElementById('mobileControls');const coarse=()=>matchMedia('(pointer:coarse)').matches;const directions=[['dpadUp',0,-1],['dpadDown',0,1],['dpadLeft',-1,0],['dpadRight',1,0]];const held=new Set();function refreshMove(){touchMoveX=(held.has('dpadRight')?1:0)-(held.has('dpadLeft')?1:0);touchMoveY=(held.has('dpadDown')?1:0)-(held.has('dpadUp')?1:0)}for(const [id,x,y] of directions){const button=document.getElementById(id);button.addEventListener('pointerdown',e=>{e.preventDefault();button.setPointerCapture(e.pointerId);held.add(id);refreshMove()});const release=e=>{e.preventDefault();held.delete(id);refreshMove()};button.addEventListener('pointerup',release);button.addEventListener('pointercancel',release);button.addEventListener('lostpointercapture',release)}jump.addEventListener('pointerdown',e=>{e.preventDefault();touchJump=true;jump.setPointerCapture(e.pointerId)});jump.addEventListener('pointerup',e=>{e.preventDefault();touchJump=false});jump.addEventListener('pointercancel',()=>touchJump=false);renderer.domElement.addEventListener('pointerdown',e=>{if(!coarse()||e.pointerType==='mouse'||e.clientX<innerWidth*.36)return;cameraPointer=e.pointerId;cameraLastX=e.clientX;cameraLastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId)});renderer.domElement.addEventListener('pointermove',e=>{if(e.pointerId!==cameraPointer)return;e.preventDefault();const dx=e.clientX-cameraLastX,dy=e.clientY-cameraLastY;cameraLastX=e.clientX;cameraLastY=e.clientY;yaw-=dx*.006;pitch=Math.max(-.85,Math.min(.35,pitch-dy*.004))});function releaseCamera(e){if(e.pointerId===cameraPointer)cameraPointer=null}renderer.domElement.addEventListener('pointerup',releaseCamera);renderer.domElement.addEventListener('pointercancel',releaseCamera);controls.addEventListener('contextmenu',e=>e.preventDefault());}
+
+function material(color,rough=.8){return new THREE.MeshStandardMaterial({color,roughness:rough})}
+function box(x,y,z,w,h,d,color){let m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material(color));m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;scene.add(m);platforms.push(m);return m}
+function clearCourse(){for(const o of [...platforms,...hazards,...obstacles,...barriers,...checkpoints,...(goal?[goal]:[])])scene.remove(o);platforms=[];hazards=[];obstacles=[];barriers=[];checkpoints=[];goal=null}
+function startLevel(i){levelIndex=i;menu.style.display='none';document.getElementById('returnMenuBtn').style.display='block';win.style.display='none';finished=false;clearCourse();let c=configs[i];document.getElementById('level').textContent=`LEVEL ${i+1} · ${c.name}`;document.getElementById('progress').textContent=i===3?'CHECKPOINT 0 / 4':'CHECKPOINT 0 / 1';
+ // Soft patterned-looking ground far below and distant decorative pillars
+ let floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),material(0x5c9b79));floor.rotation.x=-Math.PI/2;floor.position.y=-9;scene.add(floor);platforms.push(floor);
+ c.steps.forEach((s,j)=>{let [x,y,z,w,h,d]=s;let p=box(x,y,z,w,h,d,j===0?0x3e9c78:c.color);const angle=j===0?0:((j%2===0?1:-1)*(i===0?.12:i===1?.22:.34));p.rotation.y=angle;
+ if(j===2|| (i===2&&j===5) || (i===3&&(j===11||j===23||j===35||j===43))){let cp=new THREE.Mesh(new THREE.CylinderGeometry(.7,.7,.12,24),new THREE.MeshStandardMaterial({color:0x35e6ff,emissive:0x087d99,emissiveIntensity:1.4}));cp.position.set(x,y+h/2+.12,z);scene.add(cp);checkpoints.push(cp)}
+ });
+ // Add real obstacles to turn the course into more than a sequence of jumps.
+ // Each obstacle is a rotating sweeper mounted above a platform.
+ const obstacleSteps = i===0 ? [1] : i===1 ? [2] : i===2 ? [1,2,4,5,6] : [4,10,16,22,28,34,40,44];
+ obstacleSteps.forEach((stepNo,k)=>{
+   const s=c.steps[stepNo]; if(!s) return;
+   const [ox,oy,oz,ow,oh,od]=s;
+   const rig=new THREE.Group(); rig.position.set(ox,oy+1.15,oz); scene.add(rig);
+   const beam=new THREE.Mesh(new THREE.BoxGeometry(Math.max(2.2,ow+.5),.18,.28),material(i===0?0xffcf58:i===1?0xff7b45:0xff405f));
+   beam.castShadow=true; rig.add(beam);
+   const capMat=material(0x30384c);
+   for(const side of [-1,1]){const cap=new THREE.Mesh(new THREE.SphereGeometry(.18,10,8),capMat);cap.position.x=side*Math.max(1.1,ow/2+.25);rig.add(cap)}
+   const hub=new THREE.Mesh(new THREE.CylinderGeometry(.25,.25,.35,12),material(0xf4f6ff));hub.rotation.x=Math.PI/2;rig.add(hub);
+   rig.userData={spin:(k%2? -1:1)*(i===0?1.25:i===1?1.35:2.8),baseY:oy+1.15};
+   obstacles.push(rig);
+ });
+ // Invisible route gates: each row boundary is blocked except at the far end
+ // of the current zigzag row, so players must follow the intended switchback.
+ if(i===3){
+   for(let lane=0;lane<7;lane++){
+     const opensRight=(lane%2===0);
+     const wall=new THREE.Mesh(
+       new THREE.BoxGeometry(21.5,14,.7),
+       new THREE.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false})
+     );
+     wall.position.set(opensRight?-3.25:3.25,4.5,-lane*6-3);
+     scene.add(wall);
+     barriers.push(wall);
+   }
+ }
+ // Bonus level: hanging bars become more challenging after each checkpoint.
+ if(i===3){
+   const barSteps=[2,5,8,11,14,17,20,23,26,29,32,35,38,41,44,46];
+   barSteps.forEach((stepNo,k)=>{
+     const st=c.steps[stepNo]; if(!st)return;
+     const [bx,by,bz,bw]=st;
+     const phase=k<5?0:k<10?1:2;
+     const hanger=new THREE.Group();
+     hanger.position.set(bx,by+1.65,bz);
+     scene.add(hanger);
+     const steel=material(0x26394f), bright=material(phase===0?0x7ee2ff:phase===1?0xffc45c:0xff6685);
+     const rod=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,1.15,8),steel);
+     rod.position.y=-.46; rod.castShadow=true; hanger.add(rod);
+     const barLength=phase===0?2.4:phase===1?3.1:3.8;
+     const bar=new THREE.Mesh(new THREE.CylinderGeometry(.15,.15,barLength,10),bright);
+     bar.rotation.z=Math.PI/2; bar.position.y=-1.05; bar.castShadow=true; hanger.add(bar);
+     const capGeo=new THREE.SphereGeometry(.17,8,8);
+     const endA=new THREE.Mesh(capGeo,steel),endB=new THREE.Mesh(capGeo,steel);
+     endA.position.set(-barLength/2,-1.05,0);endB.position.set(barLength/2,-1.05,0);
+     hanger.add(endA,endB);
+     hanger.userData={swingBar:true,phase:k*.83,barSpeed:phase===0?1.0:phase===1?1.8:2.55,barRange:phase===0?.38:phase===1?.68:1.0};
+     obstacles.push(hanger);
+   });
+ }
+ // Extra bonus-course hazards: orbiting mines and timed vertical crushers.
+ if(i===3){
+   [6,13,18,24,30,36,42,46].forEach((stepNo,k)=>{
+     const st=c.steps[stepNo]; if(!st)return;
+     const [x,y,z,w]=st;
+     const orbit=new THREE.Group();
+     orbit.position.set(x,y+1.05,z);
+     const arm=new THREE.Mesh(new THREE.BoxGeometry(w>2.5?2.8:2.1,.12,.12),material(0x34465e));
+     orbit.add(arm);
+     const mineMat=new THREE.MeshStandardMaterial({color:0xff4fd8,emissive:0x9b147a,emissiveIntensity:1.1,roughness:.35});
+     for(const side of [-1,1]){
+       const mine=new THREE.Mesh(new THREE.SphereGeometry(.38,12,10),mineMat);
+       mine.position.x=side*(w>2.5?1.35:1.0);
+       mine.castShadow=true;
+       orbit.add(mine);
+     }
+     orbit.userData={orbiting:true,spin:k%2?2.0:-2.5,hitRadius:1.45};
+     scene.add(orbit);obstacles.push(orbit);
+   });
+   [9,21,27,33,39,45].forEach((stepNo,k)=>{
+     const st=c.steps[stepNo]; if(!st)return;
+     const [x,y,z]=st;
+     const crusher=new THREE.Group();
+     crusher.position.set(x,y+2.4,z);
+     const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,2.2,10),material(0x42536a));
+     shaft.position.y=.75;crusher.add(shaft);
+     const head=new THREE.Mesh(new THREE.BoxGeometry(1.35,.55,1.35),material(0xff9f43));
+     head.position.y=-.45;head.castShadow=true;crusher.add(head);
+     const warning=new THREE.Mesh(new THREE.TorusGeometry(.8,.07,8,20),material(0xffe16b));
+     warning.rotation.x=Math.PI/2;warning.position.y=-1.0;crusher.add(warning);
+     crusher.userData={crusher:true,baseY:y+2.4,phase:k*.9,hitRadius:1.15};
+     scene.add(crusher);obstacles.push(crusher);
+   });
+ }
+ // Moving side-to-side hazard blocks on the harder courses.
+ if(i>0){
+   const movingSteps=i===1?[4]:i===2?[2,3,5,6]:[3,8,14,19,25,31,37,42,45];
+   movingSteps.forEach((stepNo,k)=>{
+     const s=c.steps[stepNo];if(!s)return;
+     const [ox,oy,oz,ow]=s;
+     const block=new THREE.Mesh(new THREE.BoxGeometry(.75,.75,.75),material(i===1?0xb45cff:0xff315b));
+     block.position.set(ox+(k%2?1:-1),oy+1.1,oz);block.castShadow=true;scene.add(block);
+     block.userData={originX:block.position.x,phase:k*1.7,range:Math.max(.7,ow*.55),speed:1.4+i*.55};
+     obstacles.push(block);
+   });
+ }
+ let last=c.steps[c.steps.length-1];goal=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.18,32),new THREE.MeshStandardMaterial({color:0x73ff7a,emissive:0x25a52c,emissiveIntensity:1.4}));goal.position.set(last[0],last[1]+.65,last[2]);scene.add(goal);
+ // Removed the old floating white/blue decorative cubes. They could overlap
+ // the hard course visually and were never registered as walkable platforms.
+ spawn.set(c.steps[0][0],c.steps[0][1]+1.5,c.steps[0][2]);player.position.copy(spawn);velY=0;activeCP=0;hazardGraceUntil=performance.now()+1200;yaw=-0.55;}
+function resetLevel(){if(levelIndex>=0)startLevel(levelIndex)}function nextLevel(){if(levelIndex<3)startLevel(levelIndex+1);else{win.style.display='none';menu.style.display='grid'}}
+function animate(){requestAnimationFrame(animate);let dt=Math.min(clock.getDelta(),.035);if(!scene)return;if(!finished&&menu.style.display==='none'&&win.style.display==='none')update(dt);document.body.classList.toggle('mobile-playing',matchMedia('(pointer:coarse)').matches&&menu.style.display==='none'&&win.style.display==='none');renderer.render(scene,camera)}
+function update(dt){
+ // Animate sweepers and moving blocks.
+ const now=performance.now()*.001;
+ obstacles.forEach(o=>{
+   if(o.userData.orbiting){o.rotation.y+=o.userData.spin*dt;}
+   else if(o.userData.crusher){
+     const wave=(Math.sin(now*2.1+o.userData.phase)+1)/2;
+     o.position.y=o.userData.baseY-wave*1.65;
+   }
+   else if(o.userData.spin){o.rotation.y+=o.userData.spin*dt;}
+   else if(o.userData.originX!==undefined){o.position.x=o.userData.originX+Math.sin(now*o.userData.speed+o.userData.phase)*o.userData.range;}
+ });
+ let forward=new THREE.Vector3(-Math.sin(yaw),0,-Math.cos(yaw)),right=new THREE.Vector3(Math.cos(yaw),0,-Math.sin(yaw)),move=new THREE.Vector3();if(keys.KeyW||keys.ArrowUp||touchMoveY<-.12)move.addScaledVector(forward,Math.max(0,-touchMoveY)||((keys.KeyW||keys.ArrowUp)?1:0));if(keys.KeyS||keys.ArrowDown||touchMoveY>.12)move.addScaledVector(forward,-(Math.max(0,touchMoveY)||((keys.KeyS||keys.ArrowDown)?1:0)));if(keys.KeyD||keys.ArrowRight||touchMoveX>.12)move.addScaledVector(right,Math.max(0,touchMoveX)||((keys.KeyD||keys.ArrowRight)?1:0));if(keys.KeyA||keys.ArrowLeft||touchMoveX<-.12)move.addScaledVector(right,Math.min(0,touchMoveX)||((keys.KeyA||keys.ArrowLeft)?-1:0));if(move.lengthSq()){move.normalize();player.rotation.y=Math.atan2(-move.x,-move.z);}let speed=7;player.position.addScaledVector(move,speed*dt);const swing=move.lengthSq()?Math.sin(performance.now()*.012)*.65:0;const limbs=player.userData.limbs;limbs.leftArm.rotation.x=swing;limbs.rightArm.rotation.x=-swing;limbs.leftLeg.rotation.x=-swing;limbs.rightLeg.rotation.x=swing;if((keys.Space||touchJump)&&onGround){velY=9.2;onGround=false}velY-=22*dt;player.position.y+=velY*dt;onGround=false;
+ // Land only on the actual platform tops. Test in each platform's local
+ // coordinates so rotated platforms have real edges instead of oversized AABBs.
+ const feetY=player.position.y-.82;
+ for(const p of platforms){
+   if(p.geometry.type!=='BoxGeometry') continue;
+   const dims=p.geometry.parameters;
+   const local=player.position.clone();
+   p.worldToLocal(local);
+   const halfW=dims.width/2, halfD=dims.depth/2, top=dims.height/2;
+   const withinTop=Math.abs(local.x)<=halfW-.05 && Math.abs(local.z)<=halfD-.05;
+   const platformTop=p.position.y+top;
+   if(withinTop && velY<=0 && feetY<=platformTop && feetY>=platformTop-.42){
+     player.position.y=platformTop+.82;
+     velY=0;
+     onGround=true;
+   }
+ }
+ checkpoints.forEach((cp,j)=>{if(j>=activeCP&&onGround&&player.position.distanceTo(cp.position)<1.6){activeCP=j+1;spawn.set(cp.position.x,cp.position.y+.9,cp.position.z);hazardGraceUntil=performance.now()+1800;document.getElementById('progress').textContent=`CHECKPOINT ${activeCP} / ${checkpoints.length}`}});
+ // Invisible gates stop shortcut jumps across the zigzag rows.
+ let blocked=false;
+ for(const wall of barriers){
+   const b=new THREE.Box3().setFromObject(wall);
+   if(player.position.x>b.min.x-.32&&player.position.x<b.max.x+.32&&
+      player.position.z>b.min.z-.32&&player.position.z<b.max.z+.32&&
+      player.position.y>b.min.y-.82&&player.position.y<b.max.y+.82){
+     blocked=true;break;
+   }
+ }
+ if(blocked){player.position.copy(spawn);velY=0;onGround=false}
+ // Touching an obstacle sends the player back to the latest checkpoint.
+ let hit=false;
+ const playerBox=new THREE.Box3(
+   new THREE.Vector3(player.position.x-.28,player.position.y-.78,player.position.z-.28),
+   new THREE.Vector3(player.position.x+.28,player.position.y+.78,player.position.z+.28)
+ );
+ for(const o of obstacles){
+   // Test the rotating beam in its own coordinate space. A world-axis
+   // bounding box around a rotating group is much larger than the beam
+   // itself and can cause false resets from elsewhere on the platform.
+   const beam=o.children.find(child=>child.isMesh && child.geometry?.type==='BoxGeometry');
+   if(!beam) continue;
+   const localPlayer=o.worldToLocal(player.position.clone());
+   const dims=beam.geometry.parameters;
+   const beamCenter=beam.position;
+   const halfX=dims.width/2+.30;
+   const halfY=dims.height/2+.72;
+   const halfZ=dims.depth/2+.30;
+   if(Math.abs(localPlayer.x-beamCenter.x)<halfX &&
+      Math.abs(localPlayer.y-beamCenter.y)<halfY &&
+      Math.abs(localPlayer.z-beamCenter.z)<halfZ){
+     hit=true;break;
+   }
+ }
+ if((hit && performance.now()>hazardGraceUntil) || player.position.y< -8){player.position.copy(spawn);velY=0;onGround=false;hazardGraceUntil=performance.now()+1800}
+ if(player.position.distanceTo(goal.position)<1.25){finished=true;document.exitPointerLock?.();document.getElementById('returnMenuBtn').style.display='none';win.style.display='grid';document.getElementById('winTitle').textContent=levelIndex===3?'Zigzag master!':levelIndex===2?'Parkour champion!':'Level complete!';document.getElementById('winText').textContent=levelIndex===3?'You completed the long zigzag bonus course!':levelIndex===2?'You finished the three main levels.':'You cleared the '+configs[levelIndex].name.toLowerCase()+' level.';document.getElementById('nextBtn').textContent=levelIndex===3?'BACK TO LEVELS':'NEXT LEVEL'}
+ const orbitDistance=8.5;
+ let target=new THREE.Vector3(
+   player.position.x+Math.sin(yaw)*Math.cos(pitch)*orbitDistance,
+   player.position.y+2.2+Math.sin(-pitch)*orbitDistance,
+   player.position.z+Math.cos(yaw)*Math.cos(pitch)*orbitDistance
+ );
+ camera.position.lerp(target,1-Math.pow(.00008,dt));
+ camera.lookAt(player.position.x,player.position.y+.35,player.position.z);}
+init();
+</script></body></html>
